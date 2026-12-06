@@ -1,0 +1,138 @@
+const startMenu = document.getElementById("startMenu");
+const appWindow = document.getElementById("appWindow");
+const windowTitle = document.getElementById("windowTitle");
+const windowContent = document.getElementById("windowContent");
+const desktop = document.querySelector(".desktop");
+
+const apps = {
+  archivos: {
+    title: "📁 Explorador de archivos",
+    body: "<div class='welcome-card'><h3>Mis archivos</h3><p>📂 Documentos　　🖼️ Imágenes　　🎵 Música</p></div>"
+  },
+  navegador: {
+    title: "🌐 Navegador Water",
+    body: "<div class='welcome-card'><div class='water-drop'>🌊</div><h3>Hola, explorador</h3><p>Esta ventana es una maqueta. ¡Imagina aquí tu internet!</p></div>"
+  },
+  notas: {
+    title: "📝 Notas",
+    body: "<h3>Una nota para ti</h3><textarea id='notesText' placeholder='Escribe algo…'></textarea>"
+  },
+  musica: {
+    title: "🎵 Música",
+    body: "<div class='welcome-card'><h3>Tu espacio musical</h3><p>▶　♪　♫　♪　♫</p><p>Reproductor de ejemplo</p></div>"
+  },
+  fotos: {
+    title: "🖼️ Fotos",
+    body: "<div class='welcome-card'><h3>Galería</h3><p>🌅　🌊　🌴　☁️</p><p>Tus recuerdos, junto al agua.</p></div>"
+  },
+  ajustes: {
+    title: "⚙️ Ajustes",
+    body: "<div class='welcome-card'><h3>Personalización</h3><p>Color del sistema: océano</p><p>Versión: WaterOS Demo 1.0</p><p>Estado: maqueta visual</p></div>"
+  }
+};
+
+function openApp(name) {
+  const app = apps[name];
+  if (!app) return;
+
+  windowTitle.textContent = app.title;
+  windowContent.innerHTML = app.body;
+  appWindow.classList.add("visible");
+  startMenu.classList.remove("visible");
+
+  if (name === "notas") {
+    const notesText = document.getElementById("notesText");
+    notesText.value = localStorage.getItem("wateros.notes") || "";
+    notesText.addEventListener("input", () => {
+      localStorage.setItem("wateros.notes", notesText.value);
+    });
+  }
+}
+
+document.getElementById("startButton").addEventListener("click", () => {
+  startMenu.classList.toggle("visible");
+});
+
+document.getElementById("closeWindow").addEventListener("click", () => {
+  appWindow.classList.remove("visible");
+});
+
+document.querySelectorAll("[data-app]").forEach(button => {
+  button.addEventListener("click", () => openApp(button.dataset.app));
+});
+
+document.addEventListener("click", event => {
+  if (
+    !startMenu.contains(event.target) &&
+    !event.target.closest("#startButton") &&
+    !event.target.closest(".app-button")
+  ) {
+    startMenu.classList.remove("visible");
+  }
+});
+
+// Filtra las aplicaciones del menú mientras escribes.
+document.getElementById("search").addEventListener("input", event => {
+  const query = event.target.value.trim().toLocaleLowerCase("es");
+
+  document.querySelectorAll(".app-button").forEach(button => {
+    const matches = button.textContent.toLocaleLowerCase("es").includes(query);
+    button.style.display = matches ? "" : "none";
+  });
+});
+
+// Permite arrastrar la ventana desde su barra de título.
+const windowBar = appWindow.querySelector(".window-bar");
+let dragging = false;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+
+windowBar.addEventListener("mousedown", event => {
+  if (event.button !== 0 || event.target.closest(".close-button")) return;
+
+  const windowRect = appWindow.getBoundingClientRect();
+  const desktopRect = desktop.getBoundingClientRect();
+
+  // Convierte la posición inicial centrada en coordenadas del escritorio.
+  appWindow.style.transform = "none";
+  appWindow.style.left = `${windowRect.left - desktopRect.left}px`;
+  appWindow.style.top = `${windowRect.top - desktopRect.top}px`;
+
+  dragging = true;
+  dragOffsetX = event.clientX - windowRect.left;
+  dragOffsetY = event.clientY - windowRect.top;
+  event.preventDefault();
+});
+
+document.addEventListener("mousemove", event => {
+  if (!dragging) return;
+
+  const desktopRect = desktop.getBoundingClientRect();
+  const maxLeft = desktop.clientWidth - appWindow.offsetWidth;
+  const maxTop = desktop.clientHeight - appWindow.offsetHeight;
+
+  const left = event.clientX - desktopRect.left - dragOffsetX;
+  const top = event.clientY - desktopRect.top - dragOffsetY;
+
+  appWindow.style.left = `${Math.max(0, Math.min(left, maxLeft))}px`;
+  appWindow.style.top = `${Math.max(0, Math.min(top, maxTop))}px`;
+});
+
+document.addEventListener("mouseup", () => {
+  dragging = false;
+});
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById("time").textContent =
+    now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("date").textContent =
+    now.toLocaleDateString("es-ES", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    });
+}
+
+updateClock();
+setInterval(updateClock, 1000);
